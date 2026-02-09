@@ -1374,7 +1374,7 @@ PowerPC options:\n"));
   fprintf (stream, _("\
 -maltivec               generate code for AltiVec\n"));
   fprintf (stream, _("\
--mvmx128                generate code for Xbox 360 VMX128 instructions\n"));
+-mvmx128                generate code for Xenon VMX128 instructions\n"));
   fprintf (stream, _("\
 -mvsx                   generate code for Vector-Scalar (VSX) instructions\n"));
   fprintf (stream, _("\
@@ -1452,7 +1452,7 @@ ppc_set_cpu (void)
 	ppc_cpu |= PPC_OPCODE_POWER;
       else if (strcmp (default_os, "pe") == 0
 	       && startswith (default_cpu, "powerpc"))
-	/* Xbox 360 (Xenon) big-endian PowerPC PE/COFF target.  */
+	/* Xenon big-endian PowerPC PE/COFF target.  */
 	ppc_cpu |= ppc_parse_cpu (ppc_cpu, &sticky, "vmx128");
       else if (startswith (default_cpu, "powerpc"))
 	ppc_cpu |= PPC_OPCODE_PPC;

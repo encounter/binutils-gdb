@@ -26,7 +26,7 @@
 #define INCLUDE_COMDAT_FIELDS_IN_AUXENT
 #include "coff/external.h"
 
-/* Big-endian PowerPC (Xbox 360).  */
+/* Big-endian PowerPC (Xenon).  */
 #define PPCBEMAGIC	0x01f2
 
 #undef  BADMAG

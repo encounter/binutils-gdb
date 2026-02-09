@@ -1162,7 +1162,7 @@ case "${targ}" in
     targ_selvecs="rs6000_xcoff_vec powerpc_elf32_vec powerpc_elf32_le_vec powerpc_boot_vec"
     targ64_selvecs="powerpc_elf64_vec powerpc_elf64_le_vec powerpc_elf64_fbsd_vec"
     ;;
-  powerpc-*-pe* | powerpc-*-xbox360*)
+  powerpc-*-pe* | powerpc-*-xenon*)
     targ_defvec=powerpc_pe_be_vec
     targ_selvecs="powerpc_pe_be_vec powerpc_elf32_vec"
     ;;

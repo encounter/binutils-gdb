@@ -245,7 +245,7 @@ extern const unsigned int spe2_num_opcodes;
 /* Opcode is only supported by 'future' architecture.  */
 #define PPC_OPCODE_FUTURE  0x1000000000000ull
 
-/* Xbox 360 VMX128 extension.  */
+/* Xenon VMX128 extension.  */
 #define PPC_OPCODE_VMX128  0x2000000000000ull
 
 /* A macro to extract the major opcode from an instruction.  */

@@ -1,4 +1,4 @@
-/* BFD back-end for big-endian PowerPC PE IMAGE COFF files (Xbox 360).
+/* BFD back-end for big-endian PowerPC PE IMAGE COFF files (Xenon).
    Copyright (C) 2026 Free Software Foundation, Inc.
 
    This file is part of BFD, the Binary File Descriptor library.
