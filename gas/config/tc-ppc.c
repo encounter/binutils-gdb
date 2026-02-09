@@ -1450,6 +1450,10 @@ ppc_set_cpu (void)
 	ppc_cpu |= PPC_OPCODE_POWER;
       else if (strcmp (default_cpu, "rs6000") == 0)
 	ppc_cpu |= PPC_OPCODE_POWER;
+      else if (strcmp (default_os, "pe") == 0
+	       && startswith (default_cpu, "powerpc"))
+	/* Xbox 360 (Xenon) big-endian PowerPC PE/COFF target.  */
+	ppc_cpu |= ppc_parse_cpu (ppc_cpu, &sticky, "vmx128");
       else if (startswith (default_cpu, "powerpc"))
 	ppc_cpu |= PPC_OPCODE_PPC;
       else
@@ -1496,6 +1500,8 @@ ppc_mach (void)
     return bfd_mach_ppc_titan;
   else if (ppc_cpu & PPC_OPCODE_VLE)
     return bfd_mach_ppc_vle;
+  else if (ppc_cpu & PPC_OPCODE_VMX128)
+    return bfd_mach_ppc_xenon;
   else
     return bfd_mach_ppc;
 }

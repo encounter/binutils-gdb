@@ -430,6 +430,9 @@ powerpc_init_dialect (struct disassemble_info *info)
     case bfd_mach_ppc_vle:
       out.dialect = ppc_parse_cpu (out.dialect, &out.sticky, "vle");
       break;
+    case bfd_mach_ppc_xenon:
+      out.dialect = ppc_parse_cpu (out.dialect, &out.sticky, "vmx128");
+      break;
     default:
       if (info->arch == bfd_arch_powerpc)
 	out.dialect = (ppc_parse_cpu (out.dialect, &out.sticky, "power11")

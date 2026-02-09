@@ -2230,7 +2230,7 @@ coff_set_arch_mach_hook (bfd *abfd, void * filehdr)
 #ifdef PPCBEMAGIC
     case PPCBEMAGIC:
       arch = bfd_arch_powerpc;
-      machine = bfd_mach_ppc;
+      machine = bfd_mach_ppc_xenon;
       break;
 #endif
 #ifdef LOONGARCH64MAGIC
