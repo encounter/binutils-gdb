@@ -7,12 +7,15 @@ Target
   BFD name:   pe-powerpcbe
   Machine:    IMAGE_FILE_MACHINE_POWERPCBE (0x01F2)
   Format:     PE/COFF with little-endian headers, big-endian data
-  Arch:       bfd_arch_powerpc (powerpc:common)
+  Arch:       bfd_arch_powerpc (powerpc:xenon)
 
 The Xbox 360 (Xenon) CPU is a big-endian PowerPC with AltiVec and the
 VMX128 extension.  Object files produced by the Xbox 360 MSVC toolchain
 use standard PE/COFF structure with little-endian structural headers and
 big-endian code/data sections.
+
+AltiVec and VMX128 instructions are enabled by default for this target.
+No extra flags are needed for assembly or disassembly.
 
 Configure and Build
 -------------------
@@ -23,22 +26,24 @@ Configure and Build
 
 objdump Usage
 -------------
-  objdump -d -Mvmx128 file.obj      # disassemble with VMX128
-  objdump -d -Many file.obj         # all instruction sets
-  objdump -dr -Mvmx128 file.obj     # disassembly with inline relocations
+  objdump -d file.obj               # disassemble (VMX128 enabled by default)
+  objdump -dr file.obj              # disassembly with inline relocations
   objdump -x file.obj               # full headers, symbols, relocations
 
 Assembler (GAS) Usage
 ---------------------
-  as -mppc -mvmx128 -o output.o input.s
+  as -o output.o input.s            # VMX128 enabled by default for this triple
 
-  The .machine directive also works:
+  The -mvmx128 flag and .machine directive can also be used explicitly:
+    as -mppc -mvmx128 -o output.o input.s
     .machine "vmx128"
+
+  The assembler outputs pe-powerpcbe format (IMAGE_FILE_MACHINE_POWERPCBE).
 
 Disassembler Flags (-M)
 -----------------------
-  vmx128    Enable Xbox 360 VMX128 instructions (v0-v127)
-  any       Enable all known instructions including VMX128
+  vmx128    Xbox 360 VMX128 instructions (default for pe-powerpcbe)
+  any       All known instructions including VMX128
   raw       Show raw (unsimplified) PowerPC mnemonics
 
 Relocation Types
