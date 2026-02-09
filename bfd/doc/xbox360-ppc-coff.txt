@@ -1,0 +1,84 @@
+Xbox 360 Big-Endian PowerPC COFF Support
+=========================================
+
+Target
+------
+  Triple:     powerpc-xbox360-pe
+  BFD name:   pe-powerpcbe
+  Machine:    IMAGE_FILE_MACHINE_POWERPCBE (0x01F2)
+  Format:     PE/COFF with little-endian headers, big-endian data
+  Arch:       bfd_arch_powerpc (powerpc:common)
+
+The Xbox 360 (Xenon) CPU is a big-endian PowerPC with AltiVec and the
+VMX128 extension.  Object files produced by the Xbox 360 MSVC toolchain
+use standard PE/COFF structure with little-endian structural headers and
+big-endian code/data sections.
+
+Configure and Build
+-------------------
+  mkdir build && cd build
+  ../configure --target=powerpc-xbox360-pe --enable-targets=all \
+               --disable-gdb --disable-gdbserver
+  make
+
+objdump Usage
+-------------
+  objdump -d -Mvmx128 file.obj      # disassemble with VMX128
+  objdump -d -Many file.obj         # all instruction sets
+  objdump -dr -Mvmx128 file.obj     # disassembly with inline relocations
+  objdump -x file.obj               # full headers, symbols, relocations
+
+Assembler (GAS) Usage
+---------------------
+  as -mppc -mvmx128 -o output.o input.s
+
+  The .machine directive also works:
+    .machine "vmx128"
+
+Disassembler Flags (-M)
+-----------------------
+  vmx128    Enable Xbox 360 VMX128 instructions (v0-v127)
+  any       Enable all known instructions including VMX128
+  raw       Show raw (unsimplified) PowerPC mnemonics
+
+Relocation Types
+----------------
+  IMAGE_REL_PPC_ABSOLUTE  (0x00)  No relocation
+  IMAGE_REL_PPC_ADDR64    (0x01)  64-bit absolute address
+  IMAGE_REL_PPC_ADDR32    (0x02)  32-bit absolute address
+  IMAGE_REL_PPC_ADDR24    (0x03)  26-bit branch absolute (shifted left 2)
+  IMAGE_REL_PPC_ADDR16    (0x04)  16-bit address
+  IMAGE_REL_PPC_ADDR14    (0x05)  16-bit address (shifted left 2)
+  IMAGE_REL_PPC_REL24     (0x06)  26-bit PC-relative branch (shifted left 2)
+  IMAGE_REL_PPC_REL14     (0x07)  16-bit PC-relative (shifted left 2)
+  IMAGE_REL_PPC_TOCREL16  (0x08)  16-bit TOC-relative
+  IMAGE_REL_PPC_TOCREL14  (0x09)  16-bit TOC-relative (shifted left 2)
+  IMAGE_REL_PPC_ADDR32NB  (0x0A)  32-bit RVA (no image base)
+  IMAGE_REL_PPC_SECREL    (0x0B)  Section-relative offset
+  IMAGE_REL_PPC_SECTION   (0x0C)  Section index
+  IMAGE_REL_PPC_SECREL16  (0x0F)  16-bit section-relative
+  IMAGE_REL_PPC_REFHI     (0x10)  High 16-bit reference (used with lis)
+  IMAGE_REL_PPC_REFLO     (0x11)  Low 16-bit reference (used with addi/lwz)
+  IMAGE_REL_PPC_PAIR      (0x12)  Paired relocation
+  IMAGE_REL_PPC_SECRELLO  (0x13)  Low 16-bit section-relative
+  IMAGE_REL_PPC_SECRELHI  (0x14)  High 16-bit section-relative
+  IMAGE_REL_PPC_GPREL     (0x15)  GP-relative
+
+VMX128 Instructions
+-------------------
+89 Xbox 360-specific instructions across three primary opcodes:
+
+  Opcode 4: Load/store (lvx128, stvx128, lvlx128, etc.) and vsldoi128
+  Opcode 5: Arithmetic (vaddfp128, vmulfp128, vmaddfp128, etc.),
+            logical (vand128, vor128, vxor128, etc.),
+            pack (vpkshss128, vpkuwum128, etc.), and vperm128
+  Opcode 6: Compare (vcmpeqfp128, vcmpgtfp128, etc. with Rc variants),
+            convert (vcfsx128, vctsxs128, etc.),
+            unary (vrfin128, vrefp128, vrsqrtefp128, etc.),
+            shift/rotate (vrlw128, vslw128, vsraw128, etc.),
+            splat (vspltw128, vspltisw128),
+            and special (vpermwi128, vpkd3d128, vrlimi128, vupkd3d128)
+
+VMX128 extends the vector register file from 32 to 128 registers
+(v0-v127).  Register numbers are encoded using scattered bit fields
+across the instruction word.

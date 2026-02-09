@@ -1374,6 +1374,8 @@ PowerPC options:\n"));
   fprintf (stream, _("\
 -maltivec               generate code for AltiVec\n"));
   fprintf (stream, _("\
+-mvmx128                generate code for Xbox 360 VMX128 instructions\n"));
+  fprintf (stream, _("\
 -mvsx                   generate code for Vector-Scalar (VSX) instructions\n"));
   fprintf (stream, _("\
 -me300                  generate code for PowerPC e300 family\n"));

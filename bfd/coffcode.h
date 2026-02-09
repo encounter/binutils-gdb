@@ -2227,6 +2227,12 @@ coff_set_arch_mach_hook (bfd *abfd, void * filehdr)
       machine = internal_f->f_flags & F_AARCH64_ARCHITECTURE_MASK;
       break;
 #endif
+#ifdef PPCBEMAGIC
+    case PPCBEMAGIC:
+      arch = bfd_arch_powerpc;
+      machine = bfd_mach_ppc;
+      break;
+#endif
 #ifdef LOONGARCH64MAGIC
     case LOONGARCH64MAGIC:
       arch = bfd_arch_loongarch;
@@ -2801,6 +2807,12 @@ coff_set_flags (bfd * abfd,
 #ifdef AARCH64MAGIC
     case bfd_arch_aarch64:
       * magicp = AARCH64MAGIC;
+      return true;
+#endif
+
+#ifdef PPCBEMAGIC
+    case bfd_arch_powerpc:
+      * magicp = PPCBEMAGIC;
       return true;
 #endif
 
@@ -4119,6 +4131,11 @@ coff_write_object_contents (bfd * abfd)
 #if defined(MIPS) && defined(COFF_WITH_PE)
 #define __A_MAGIC_SET__
     internal_a.magic = MIPS_PE_MAGIC;
+#endif
+
+#if defined(POWERPC) && defined(COFF_WITH_PE)
+#define __A_MAGIC_SET__
+    internal_a.magic = IMAGE_NT_OPTIONAL_HDR_MAGIC;
 #endif
 
 #ifndef __A_MAGIC_SET__

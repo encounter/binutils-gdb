@@ -293,6 +293,8 @@ static const struct ppc_mopt ppc_opts[] = {
 		| PPC_OPCODE_PMR | PPC_OPCODE_CACHELCK | PPC_OPCODE_RFMCI
 		| PPC_OPCODE_EFS2 | PPC_OPCODE_SPE2),
     PPC_OPCODE_VLE },
+  { "vmx128",  PPC_OPCODE_PPC | PPC_OPCODE_ALTIVEC,
+    PPC_OPCODE_VMX128 },
   { "vsx",     PPC_OPCODE_PPC,
     PPC_OPCODE_VSX },
 };

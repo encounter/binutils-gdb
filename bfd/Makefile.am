@@ -373,6 +373,7 @@ BFD32_BACKENDS = \
 	pe-arm.lo \
 	pe-i386.lo \
 	pe-mcore.lo \
+	pe-ppc-be.lo \
 	pe-sh.lo \
 	pef.lo \
 	pei-arm-wince.lo \
@@ -507,6 +508,7 @@ BFD32_BACKENDS_CFILES = \
 	pe-arm.c \
 	pe-i386.c \
 	pe-mcore.c \
+	pe-ppc-be.c \
 	pe-sh.c \
 	pef.c \
 	pei-arm-wince.c \

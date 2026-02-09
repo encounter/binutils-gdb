@@ -2879,6 +2879,76 @@ extract_thds (uint64_t insn,
   return value;
 }
 
+/* VMX128 insert/extract functions for scattered register fields.  */
+
+static uint64_t
+insert_vds128 (uint64_t insn,
+	       int64_t value,
+	       ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+	       const char **errmsg ATTRIBUTE_UNUSED)
+{
+  return insn | ((value & 0x1f) << 21) | (((value >> 5) & 0x3) << 2);
+}
+
+static int64_t
+extract_vds128 (uint64_t insn,
+		ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+		int *invalid ATTRIBUTE_UNUSED)
+{
+  return ((insn >> 21) & 0x1f) | (((insn >> 2) & 0x3) << 5);
+}
+
+static uint64_t
+insert_va128 (uint64_t insn,
+	      int64_t value,
+	      ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+	      const char **errmsg ATTRIBUTE_UNUSED)
+{
+  return insn | ((value & 0x1f) << 16) | (value & 0x20) | ((value & 0x40) << 4);
+}
+
+static int64_t
+extract_va128 (uint64_t insn,
+	       ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+	       int *invalid ATTRIBUTE_UNUSED)
+{
+  return ((insn >> 16) & 0x1f) | (insn & 0x20) | ((insn >> 4) & 0x40);
+}
+
+static uint64_t
+insert_vb128 (uint64_t insn,
+	      int64_t value,
+	      ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+	      const char **errmsg ATTRIBUTE_UNUSED)
+{
+  return insn | ((value & 0x1f) << 11) | ((value >> 5) & 0x3);
+}
+
+static int64_t
+extract_vb128 (uint64_t insn,
+	       ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+	       int *invalid ATTRIBUTE_UNUSED)
+{
+  return ((insn >> 11) & 0x1f) | ((insn & 0x3) << 5);
+}
+
+static uint64_t
+insert_vperm128 (uint64_t insn,
+		 int64_t value,
+		 ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+		 const char **errmsg ATTRIBUTE_UNUSED)
+{
+  return insn | ((value & 0x1f) << 16) | ((value & 0xe0) << 1);
+}
+
+static int64_t
+extract_vperm128 (uint64_t insn,
+		  ppc_cpu_t dialect ATTRIBUTE_UNUSED,
+		  int *invalid ATTRIBUTE_UNUSED)
+{
+  return ((insn >> 16) & 0x1f) | ((insn >> 1) & 0xe0);
+}
+
 /* The operands table.
 
    The fields are bitm, shift, insert, extract, flags.
@@ -4093,6 +4163,44 @@ const struct powerpc_operand powerpc_operands[] =
 
 #define mi2 mi1 + 1
   { 0x3, 15, NULL, NULL, 0 },
+
+  /* VMX128 operands with scattered register fields.  */
+
+  /* The VDS128 field (destination/source vector register, 7 bits).
+     Bits are scattered: [25:21] = reg[4:0], [3:2] = reg[6:5].  */
+#define VD128 mi2 + 1
+#define VS128 VD128
+  { 0x7f, PPC_OPSHIFT_INV, insert_vds128, extract_vds128, PPC_OPERAND_VR },
+
+  /* The VA128 field (source A vector register, 7 bits).
+     Bits are scattered: [20:16] = reg[4:0], [5] = reg[5], [10] = reg[6].  */
+#define VA128 VD128 + 1
+  { 0x7f, PPC_OPSHIFT_INV, insert_va128, extract_va128, PPC_OPERAND_VR },
+
+  /* The VB128 field (source B vector register, 7 bits).
+     Bits are scattered: [15:11] = reg[4:0], [1:0] = reg[6:5].  */
+#define VB128 VA128 + 1
+  { 0x7f, PPC_OPSHIFT_INV, insert_vb128, extract_vb128, PPC_OPERAND_VR },
+
+  /* The VC128 field (source C vector register, 3 bits).  */
+#define VC128 VB128 + 1
+  { 0x7, 6, NULL, NULL, PPC_OPERAND_VR },
+
+  /* The VPERM128 field (8-bit permutation immediate).
+     Bits are scattered: [20:16] = imm[4:0], [8:6] = imm[7:5].  */
+#define VPERM128 VC128 + 1
+  { 0xff, PPC_OPSHIFT_INV, insert_vperm128, extract_vperm128, 0 },
+
+  /* The D3DType field (3-bit packed data type).  */
+#define D3DTYPE VPERM128 + 1
+  { 0x7, 18, NULL, NULL, 0 },
+
+  /* The VMASK field (2-bit pack mask) - reuse UIM which has same encoding.  */
+#define VMASK128 UIM
+
+  /* The Zimm field (2-bit rotate/shift amount).  */
+#define ZIMM D3DTYPE + 1
+  { 0x3, 6, NULL, NULL, 0 },
 };
 
 const unsigned int num_powerpc_operands = ARRAY_SIZE (powerpc_operands);
@@ -5201,7 +5309,44 @@ const unsigned int num_powerpc_operands = ARRAY_SIZE (powerpc_operands);
 #define SVP64	PPC_OPCODE_SVP64
 /* Used to mark extended mnemonic in deprecated field so that -Mraw
    won't use this variant in disassembly.  */
+
+#define PPCVMX128 PPC_OPCODE_VMX128
 #define EXT	PPC_OPCODE_RAW
+
+/* VMX128 instruction encoding macros.  These use primary opcodes 4, 5, 6
+   with scattered extended opcode fields.  */
+
+/* VMX128 load/store form (primary opcode 4).  */
+#define VMX128_LS(op, xop) (OP (op) | ((uint64_t)(xop) & 0x7f3))
+#define VMX128_LS_MASK     (OP_MASK | 0x7f3)
+
+/* VMX128 3-register form (primary opcodes 5, 6).  */
+#define VMX128_3(op, xop) (OP (op) | ((uint64_t)(xop) & 0x3d0))
+#define VMX128_3_MASK     (OP_MASK | 0x3d0)
+
+/* VMX128 permutation form (primary opcode 5).  */
+#define VMX128_P(op, xop) (OP (op) | ((uint64_t)(xop) & 0x210))
+#define VMX128_P_MASK     (OP_MASK | 0x210)
+
+/* VMX128 shift double form (primary opcode 4).  */
+#define VMX128_SHIFT(op, xop) (OP (op) | ((uint64_t)(xop) & 0x10))
+#define VMX128_SHIFT_MASK     (OP_MASK | 0x10)
+
+/* VMX128 VX-like form (primary opcode 6).  */
+#define VMX128_VX(op, xop) (OP (op) | ((uint64_t)(xop) & 0x7f0))
+#define VMX128_VX_MASK     (OP_MASK | 0x7f0)
+
+/* VMX128 unary form with VA field zeroed (primary opcode 6).  */
+#define VMX128_1(op, xop) (OP (op) | ((uint64_t)(xop) & 0x7f0))
+#define VMX128_1_MASK     (OP_MASK | (0x1f << 16) | 0x7f0)
+
+/* VMX128 vpermwi128 form (primary opcode 6).  */
+#define VMX128_PERMWI(op, xop) (OP (op) | ((uint64_t)(xop) & 0x630))
+#define VMX128_PERMWI_MASK     (OP_MASK | 0x630)
+
+/* VMX128 vpkd3d128/vrlimi128 form (primary opcode 6).  */
+#define VMX128_PKD3D(op, xop) (OP (op) | ((uint64_t)(xop) & 0x730))
+#define VMX128_PKD3D_MASK     (OP_MASK | 0x730)
 
 /* The opcode table.
 
@@ -6227,6 +6372,95 @@ const struct powerpc_opcode powerpc_opcodes[] = {
 {"nmaclhwso",	XO (4, 494,1,0), XO_MASK,    MULHW,	0,		{RT, RA, RB}},
 {"nmaclhwso.",	XO (4, 494,1,1), XO_MASK,    MULHW,	0,		{RT, RA, RB}},
 {"dcbz_l",	X  (4,1014),	XRT_MASK,    PPCPS,	0,		{RA, RB}},
+
+/* VMX128 instructions - primary opcode 4 (load/store).  */
+{"lvsl128",    VMX128_LS(4, 0x003), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"lvsr128",    VMX128_LS(4, 0x043), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"lvewx128",   VMX128_LS(4, 0x083), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"lvx128",     VMX128_LS(4, 0x0C3), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"stvewx128",  VMX128_LS(4, 0x183), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+{"stvx128",    VMX128_LS(4, 0x1C3), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+{"lvxl128",    VMX128_LS(4, 0x2C3), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"stvxl128",   VMX128_LS(4, 0x3C3), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+{"lvlx128",    VMX128_LS(4, 0x403), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"lvrx128",    VMX128_LS(4, 0x443), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"stvlx128",   VMX128_LS(4, 0x503), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+{"stvrx128",   VMX128_LS(4, 0x543), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+{"lvlxl128",   VMX128_LS(4, 0x603), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"lvrxl128",   VMX128_LS(4, 0x643), VMX128_LS_MASK, PPCVMX128, 0, {VD128, RA0, RB}},
+{"stvlxl128",  VMX128_LS(4, 0x703), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+{"stvrxl128",  VMX128_LS(4, 0x743), VMX128_LS_MASK, PPCVMX128, 0, {VS128, RA0, RB}},
+/* VMX128 instructions - primary opcode 4 (shift).  */
+{"vsldoi128",  VMX128_SHIFT(4, 0x10), VMX128_SHIFT_MASK, PPCVMX128, 0, {VD128, VA128, VB128, SHB}},
+
+/* VMX128 instructions - primary opcode 5 (arithmetic/logical).  */
+{"vperm128",   VMX128_P(5, 0x000), VMX128_P_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128, VC128}},
+{"vaddfp128",  VMX128_3(5, 0x010), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vsubfp128",  VMX128_3(5, 0x050), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vmulfp128",  VMX128_3(5, 0x090), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vmaddfp128", VMX128_3(5, 0x0D0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vmaddcfp128",VMX128_3(5, 0x110), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vnmsubfp128",VMX128_3(5, 0x150), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vmsum3fp128",VMX128_3(5, 0x190), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vmsum4fp128",VMX128_3(5, 0x1D0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkshss128", VMX128_3(5, 0x200), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vand128",    VMX128_3(5, 0x210), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkshus128", VMX128_3(5, 0x240), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vandc128",   VMX128_3(5, 0x250), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkswss128", VMX128_3(5, 0x280), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vnor128",    VMX128_3(5, 0x290), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkswus128", VMX128_3(5, 0x2C0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vor128",     VMX128_3(5, 0x2D0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkuhum128", VMX128_3(5, 0x300), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vxor128",    VMX128_3(5, 0x310), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkuhus128", VMX128_3(5, 0x340), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vsel128",    VMX128_3(5, 0x350), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkuwum128", VMX128_3(5, 0x380), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vslo128",    VMX128_3(5, 0x390), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpkuwus128", VMX128_3(5, 0x3C0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vsro128",    VMX128_3(5, 0x3D0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+
+/* VMX128 instructions - primary opcode 6 (comparison/conversion).  */
+{"vcmpeqfp128",  VMX128_3(6, 0x000), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpeqfp128.", VMX128_3(6, 0x040), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vrlw128",      VMX128_3(6, 0x050), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpgefp128",  VMX128_3(6, 0x080), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpgefp128.", VMX128_3(6, 0x0C0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vslw128",      VMX128_3(6, 0x0D0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpgtfp128",  VMX128_3(6, 0x100), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpgtfp128.", VMX128_3(6, 0x140), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vsraw128",     VMX128_3(6, 0x150), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpbfp128",   VMX128_3(6, 0x180), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpbfp128.",  VMX128_3(6, 0x1C0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vsrw128",      VMX128_3(6, 0x1D0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcmpequw128",  VMX128_3(6, 0x200), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vpermwi128",   VMX128_PERMWI(6, 0x210), VMX128_PERMWI_MASK, PPCVMX128, PPCVLE, {VD128, VB128, VPERM128}},
+{"vctsxs128",    VMX128_VX(6, 0x230), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, SIMM}},
+{"vcmpequw128.", VMX128_3(6, 0x240), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vctuxs128",    VMX128_VX(6, 0x270), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, UIMM}},
+{"vmaxfp128",    VMX128_3(6, 0x280), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcfsx128",     VMX128_VX(6, 0x2B0), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, SIMM}},
+{"vminfp128",    VMX128_3(6, 0x2C0), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vcfux128",     VMX128_VX(6, 0x2F0), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, UIMM}},
+{"vmrghw128",    VMX128_3(6, 0x300), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vrfim128",     VMX128_1(6, 0x330), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vmrglw128",    VMX128_3(6, 0x340), VMX128_3_MASK, PPCVMX128, PPCVLE, {VD128, VA128, VB128}},
+{"vrfin128",     VMX128_1(6, 0x370), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vupkhsb128",   VMX128_1(6, 0x380), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vrfip128",     VMX128_1(6, 0x3B0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vupklsb128",   VMX128_1(6, 0x3C0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vrfiz128",     VMX128_1(6, 0x3F0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vpkd3d128",    VMX128_PKD3D(6, 0x610), VMX128_PKD3D_MASK, PPCVMX128, PPCVLE, {VD128, VB128, D3DTYPE, VMASK128, ZIMM}},
+{"vrefp128",     VMX128_1(6, 0x630), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vrsqrtefp128", VMX128_1(6, 0x670), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vexptefp128",  VMX128_1(6, 0x6B0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vlogefp128",   VMX128_1(6, 0x6F0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vrlimi128",    VMX128_PKD3D(6, 0x710), VMX128_PKD3D_MASK, PPCVMX128, PPCVLE, {VD128, VB128, UIMM, ZIMM}},
+{"vspltw128",    VMX128_VX(6, 0x730), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, UIMM}},
+{"vspltisw128",  VMX128_VX(6, 0x770), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, SIMM}},
+{"vupkhsh128",   VMX128_1(6, 0x7A0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vupklsh128",   VMX128_1(6, 0x7E0), VMX128_1_MASK, PPCVMX128, PPCVLE, {VD128, VB128}},
+{"vupkd3d128",   VMX128_VX(6, 0x7F0), VMX128_VX_MASK, PPCVMX128, PPCVLE, {VD128, VB128, UIMM}},
 
 {"lxvp",	DQXP(6,0),	DQXP_MASK,   POWER10,	PPCVLE,		{XTP, DQ, RA0}},
 {"stxvp",	DQXP(6,1),	DQXP_MASK,   POWER10,	PPCVLE,		{XSP, DQ, RA0}},
