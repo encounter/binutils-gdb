@@ -1510,7 +1510,9 @@ extern const char*
 ppc_target_format (void)
 {
 #ifdef OBJ_COFF
-#if TE_POWERMAC
+#if defined(TE_PE)
+  return "pe-powerpcbe";
+#elif TE_POWERMAC
   return "xcoff-powermac";
 #else
 #  ifdef TE_AIX5
